@@ -250,7 +250,7 @@ async function pull(){if(!ST.db||!ST.uid)return;try{const q=await ST.db.collecti
  setStatus('Đã đồng bộ giữa các thiết bị')}catch(e){setStatus('Chưa đồng bộ được (đang lưu trên máy này)')}}
 /* ---- Firebase Firestore sync (GitHub Pages version) ---- */
 const FS_URL='https://firestore.googleapis.com/v1/projects/chinese-55d87/databases/(default)/documents/tiendo/';
-function fsKey(){try{const m=(location.hash||'').match(/k=([a-z0-9]{24,})/);if(m)localStorage.setItem(LS+'_sync',m[1]);return localStorage.getItem(LS+'_sync')}catch(e){return null}}
+function fsKey(){try{const m=(location.search+location.hash).match(/k=([a-z0-9]{24,})/);if(m)localStorage.setItem(LS+'_sync',m[1]);return localStorage.getItem(LS+'_sync')}catch(e){return null}}
 function fsDb(k){const url=FS_URL+k;
  async function all(){const r=await fetch(url,{cache:'no-store'});if(r.status===404)return {};if(!r.ok)throw new Error('fs '+r.status);
   const j=await r.json();const o={};for(const f in (j.fields||{})){try{o[f]=JSON.parse(j.fields[f].stringValue)}catch(e){}}return o}
