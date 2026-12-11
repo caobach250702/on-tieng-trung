@@ -248,8 +248,21 @@ async function pull(){if(!ST.db||!ST.uid)return;try{const q=await ST.db.collecti
  const mine=new Set(Object.keys(ST.srs).map(shardOf));mine.add('profile');for(const dk in ST.days)mine.add('day_'+dk);
  for(const n of mine)if(!names.has(n))ST.dirty.add(n);if(ST.dirty.size)schedFlush();
  setStatus('Đã đồng bộ giữa các thiết bị')}catch(e){setStatus('Chưa đồng bộ được (đang lưu trên máy này)')}}
+/* ---- Firebase Firestore sync (GitHub Pages version) ---- */
+const FS_URL='https://firestore.googleapis.com/v1/projects/chinese-55d87/databases/(default)/documents/tiendo/';
+function fsKey(){try{const m=(location.hash||'').match(/k=([a-z0-9]{24,})/);if(m)localStorage.setItem(LS+'_sync',m[1]);return localStorage.getItem(LS+'_sync')}catch(e){return null}}
+function fsDb(k){const url=FS_URL+k;
+ async function all(){const r=await fetch(url,{cache:'no-store'});if(r.status===404)return {};if(!r.ok)throw new Error('fs '+r.status);
+  const j=await r.json();const o={};for(const f in (j.fields||{})){try{o[f]=JSON.parse(j.fields[f].stringValue)}catch(e){}}return o}
+ async function put(name,d){const fields={};fields[name]={stringValue:JSON.stringify(d)};fields.capnhat={stringValue:new Date().toISOString()};
+  const q='?updateMask.fieldPaths='+encodeURIComponent('`'+name+'`')+'&updateMask.fieldPaths=capnhat';
+  const r=await fetch(url+q,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields})});if(!r.ok)throw new Error('fs '+r.status)}
+ return {doc(path){const name=path.split('/').pop();return {get:async()=>{const a=await all();return {exists:name in a,data:()=>a[name]}},set:d=>put(name,d)}},
+  collection(){return {get:async()=>{const a=await all();delete a.capnhat;return {docs:Object.keys(a).map(n=>({id:n,data:()=>a[n]}))}}}}}}
 async function initCloud(){
- try{const cl=window.claude;if(!cl||!cl.use){setStatus('Chỉ lưu trên máy này');return}
+ try{const cl=window.claude;if(!cl||!cl.use){const k=fsKey();if(!k){setStatus('Chỉ lưu trên máy này');return}
+  ST.uid=k;ST.db=fsDb(k);await pull();
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull();else flush()});return}
   const timer=setTimeout(()=>{if(!ST.db)setStatus('Chưa kết nối đồng bộ, đang lưu trên máy này')},10000);
   const [db,user]=await Promise.all([cl.use('db'),cl.use('user')]);clearTimeout(timer);
   if(!db||!user){setStatus('Chưa đăng nhập: chỉ lưu trên máy này');return}
